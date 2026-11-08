@@ -1,0 +1,19 @@
+\begin{tabular}{lllcc}
+\toprule
+Arm & Model & Features & Lipophilicity & Caco-2 \\
+\midrule
+A & CatBoost & ECFP, Avalon, ErG, 217 descriptors & 0.5025 $\pm$ 0.0062 & 0.2907 $\pm$ 0.0128 \\
+G & CatBoost & arm A with stereochemistry in the ECFP block & 0.4952 $\pm$ 0.0084 & 0.2966 $\pm$ 0.0086 \\
+H & CatBoost & arm G $+$ $\sigma$-profile, ALPB transfer $\log P$ & 0.4934 $\pm$ 0.0041 & 0.2922 $\pm$ 0.0135 \\
+F & CatBoost & arm A $+$ Boltzmann-weighted xTB ensemble & 0.4994 $\pm$ 0.0020 & 0.2947 $\pm$ 0.0090 \\
+B & CatBoost & arm A $+$ CheMeleon and MoLFormer embeddings & 0.5250 $\pm$ 0.0105 & 0.2977 $\pm$ 0.0116 \\
+Cprime & CatBoost & embeddings only & 0.5574 $\pm$ 0.0140 & 0.3344 $\pm$ 0.0066 \\
+C & Ridge & embeddings only & 0.5856 $\pm$ 0.0201 & 0.3315 $\pm$ 0.0649 \\
+I0 & CatBoost & ECFP only (control for arm I) & 0.6535 $\pm$ 0.0068 & 0.3720 $\pm$ 0.0372 \\
+I & GP, Tanimoto & ECFP only & 0.5964 $\pm$ 0.0075 & 0.3118 $\pm$ 0.0136 \\
+K & GP, composite & ECFP (Tanimoto) $+$ descriptors (RBF) & 0.5207 $\pm$ 0.0115 & 0.3008 $\pm$ 0.0094 \\
+U & CatBoost & arm A features, Gaussian head & 0.6786 $\pm$ 0.0077 & 0.3754 $\pm$ 0.0221 \\
+U0 & CatBoost & arm A features, virtual ensembles only & 0.5065 $\pm$ 0.0088 & 0.2944 $\pm$ 0.0116 \\
+Hbw & CatBoost & arm H, $\sigma$-profile ensemble-weighted & 0.4852 $\pm$ 0.0025 & 0.2943 $\pm$ 0.0078 \\
+\bottomrule
+\end{tabular}

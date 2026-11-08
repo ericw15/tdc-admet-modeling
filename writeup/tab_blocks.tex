@@ -1,0 +1,17 @@
+\begin{tabular}{llr}
+\toprule
+Block & Description & Columns \\
+\midrule
+\texttt{ecfp} & Morgan count fingerprint, radius 2 & 1024 \\
+\texttt{ecfp\_chiral} & as ECFP, stereochemistry included & 1024 \\
+\texttt{avalon} & Avalon fingerprint \cite{gedeck2006avalon} & 1024 \\
+\texttt{erg} & extended reduced graph \cite{stiefl2006erg} & 315 \\
+\texttt{rdkit\_desc} & RDKit 2D physicochemical descriptors & 217 \\
+\texttt{desc3d} & 3D descriptors from one ETKDG conformer & 638 \\
+\texttt{geom} & Boltzmann-weighted ensemble shape $+$ xTB electronic & 36 \\
+\texttt{sigma} & $\sigma$-profile, SASA, ALPB transfer $\log P$ (one conformer) & 26 \\
+\texttt{sigma\_bw} & as $\sigma$, over the full MMFF ensemble & 26 \\
+\texttt{chemeleon} & CheMeleon embedding \cite{burns2025chemeleon} & 2048 \\
+\texttt{molformer} & MoLFormer embedding \cite{ross2022molformer} & 768 \\
+\bottomrule
+\end{tabular}

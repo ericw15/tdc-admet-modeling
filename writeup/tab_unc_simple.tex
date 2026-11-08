@@ -1,0 +1,20 @@
+\begin{tabular}{lcccc}
+\toprule
+& Test & Truth inside the & Error bars are & Flags the right
+\\ & MAE & 95\% range (\%) & off by $\times$ & molecules ($\rho$) \\
+\midrule
+\multicolumn{5}{l}{\textit{Lipophilicity}} \\
+\quad GP, Tanimoto & 0.5964 & 94.3 & 1.03 & +0.234 \\
+\quad GP, composite & 0.5207 & 93.1 & 1.09 & +0.197 \\
+\quad CatBoost, Gaussian head & 0.6786 & 88.8 & 1.24 & +0.201 \\
+\quad CatBoost, virtual ensembles & 0.5065 & 5.5 & 48.22 & +0.065 \\
+\quad Seed spread (free baseline) & 0.5025 & 30.1 & 6.92 & +0.144 \\
+\midrule
+\multicolumn{5}{l}{\textit{Caco-2 permeability}} \\
+\quad GP, Tanimoto & 0.3118 & 99.1 & 0.80 & +0.071 \\
+\quad GP, composite & 0.3008 & 97.0 & 0.91 & -0.073 \\
+\quad CatBoost, Gaussian head & 0.3754 & 98.0 & 0.88 & +0.064 \\
+\quad CatBoost, virtual ensembles & 0.2944 & 8.4 & 50.11 & -0.083 \\
+\quad Seed spread (free baseline) & 0.2907 & 32.3 & 6.66 & -0.005 \\
+\bottomrule
+\end{tabular}

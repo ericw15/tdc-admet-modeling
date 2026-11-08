@@ -1,0 +1,490 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs,graphicx,amsmath,multirow,microtype,url}
+\usepackage[hidelinks]{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[font=small,labelfont=bf]{caption}
+\graphicspath{{figures/}}
+\input{tab_macros}
+
+\title{\textbf{Statistical and Tree-Based Models for ADMET Prediction:\\
+Uncertainty, Simulated Features, and Ensembling}}
+\author{Eric Wolos}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Drug discovery needs models that predict how a molecule will behave in the body, and that
+say honestly when they do not know. We compare a gradient-boosted tree, the standard choice
+for this kind of tabular chemistry problem, against a Gaussian process, a statistical model
+that produces a prediction and an error bar together. Working on two public benchmark
+datasets, we find three things. Given the same inputs, the Gaussian process is the more
+accurate model, though the tree wins when each is given the inputs that suit it best. The
+Gaussian process's error bars are trustworthy as they come out, while the tree's are either
+expensive or badly wrong. And averaging the two models beats either one alone on both
+datasets, even though the Gaussian process is the weaker of the two in both cases. Features
+computed from physics simulations help on lipophilicity only when the simulation is averaged
+over the molecule's accessible shapes; the same features taken from a single shape do
+nothing.
+\end{abstract}
+
+\section{Research questions}
+
+Three questions, in the order we answer them.
+
+\begin{enumerate}
+\item[\textbf{RQ1}] Can a statistical model do what a gradient-boosted tree does, and can it
+  tell us something useful about its own uncertainty that the tree cannot?
+\item[\textbf{RQ2}] Do features computed from physics simulations improve predictions?
+\item[\textbf{RQ3}] Does combining the two kinds of model beat either one alone?
+\end{enumerate}
+
+\section{Materials and experimental design}
+
+\paragraph{Datasets.}
+We use two datasets from the Therapeutics Data Commons ADMET benchmark
+\citep{huang2021tdc}. \emph{Lipophilicity} measures how a molecule partitions between water
+and an oily solvent, predicting how it moves through the body (\nTrainLipo\ training,
+\nTestLipo\ test). \emph{Caco-2} measures how quickly a molecule crosses a layer of gut
+cells, predicting oral absorption, and is much smaller (\nTrainCaco\ and \nTestCaco). One
+large and one small dataset, on different physical processes, shows which findings survive
+the change.
+
+\paragraph{Evaluation protocol.}
+Models are scored by mean absolute error (MAE): the average size of the prediction error,
+in the units of the property. Lower is better. Lipophilicity values run from about $-1$ to
+$5$, so an MAE of $0.50$ means a typical prediction is off by half a unit.
+
+The benchmark fixes which molecules are held out for testing. We retrain each model five
+times, varying only how the remaining molecules are divided into training and validation
+sets. Every $\pm$ in this paper is the spread across those five runs, so it quantifies
+sensitivity to that division alone; sensitivity to the choice of test molecules is outside
+what these error bars describe. Comparisons are made run by run on the same splits, reporting
+the average difference and how many of the five runs favoured which model. \S\ref{sec:limits}
+gives the resulting detection threshold.
+
+\section{Models}
+
+\paragraph{Gradient-boosted trees.}
+CatBoost \citep{prokhorenkova2018catboost}, the default choice for this kind of problem. It
+takes thousands of numerical columns describing each molecule, learns which combinations
+predict the answer, and outputs a prediction and nothing else.
+
+\paragraph{Gaussian process regression.}
+A Gaussian process \citep{rasmussen2006gpml} predicts a new molecule's property by asking
+which training molecules it resembles and averaging their values, weighted by similarity.
+Being a probability model, it returns a full distribution, so an error bar comes out of the
+same calculation as the prediction. Our similarity measure is the Tanimoto coefficient
+\citep{ralaivola2005graph}; a second version adds a term comparing molecules by their
+physical descriptors. Appendix~\ref{app:models} gives the details.
+
+\paragraph{Feature representation.}
+Each molecule is described by several blocks of numbers: structural fingerprints, computed
+physical descriptors, embeddings from pretrained neural networks, and features from physics
+simulations. The simulated features come from generating 3D shapes for the molecule, running
+an approximate quantum-chemistry calculation on each, and measuring how the molecule's
+energy changes between water and an oily solvent. That energy change is, in principle, the
+quantity lipophilicity measures. Appendix~\ref{app:features} lists every block and describes
+the simulation pipeline.
+
+Models are compared as \emph{arms}: a named combination of one model and one set of feature
+blocks. Appendix~\ref{app:results} lists them all.
+
+\section{Results}
+
+\subsection{RQ1a: model comparison under matched features}
+
+The cleanest comparison in the study gives both models exactly the same 1024 fingerprint
+columns and the same splits, each fitted the way that model is normally fitted
+(\S\ref{sec:limits} notes one consequence for the tree).
+
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+& Lipophilicity & Caco-2 \\
+\midrule
+CatBoost (arm I0) & 0.6535 & 0.3720 \\
+Gaussian process (arm I) & \textbf{0.5964} & \textbf{0.3118} \\
+\midrule
+Difference & $-$\gpGainLipo, 5/5 runs & $-$\gpGainCaco, 5/5 runs \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The Gaussian process wins on both datasets and in every single run. Comparing molecules by
+overall similarity extracts more from a fingerprint than splitting on its individual bits.
+
+This reverses once each model gets the inputs that suit it. The tree can absorb many
+different kinds of feature at once; the Gaussian process needs a similarity measure designed
+for each kind, and we only have two. Given its full feature set the tree reaches $0.5025$
+against the Gaussian process's $0.5207$ on lipophilicity. Neither model type is better in
+general. Which one wins depends on whether the features come with a sensible way of
+measuring similarity between molecules.
+
+\subsection{RQ1b: uncertainty quantification}
+
+A model that reports uncertainty should do two independent things. \textbf{Calibration}: if
+it is $95\%$ confident the truth lies in some range, the truth should fall inside that range
+$95\%$ of the time, and the observed percentage is called \emph{coverage}.
+\textbf{Discrimination}: the molecules it flags as uncertain should be the ones it gets
+wrong, measured by the rank correlation $\rho$ between predicted uncertainty and actual
+error. A model can flag the right molecules while reporting ranges far too narrow, so we add
+one summary number: the factor every error bar must be multiplied by to reach correct $95\%$
+coverage, where $1$ means already calibrated.
+
+\begin{table}[htbp]
+\centering\small
+\input{tab_unc_simple}
+\caption{Uncertainty quality. ``Error bars are off by'' is the single multiplier needed to
+reach correct $95\%$ coverage; $1.00$ would be perfect.}
+\label{tab:unc}
+\end{table}
+
+Three results sit in Table~\ref{tab:unc} and Figure~\ref{fig:cal}.
+
+The Gaussian process is calibrated as it stands. On lipophilicity its error bars need a
+multiplier of $1.03$, which is to say no correction at all. Having fixed that, its $50\%$
+and $80\%$ ranges also come out right, at $50.3\%$ and $80.1\%$. Nothing was fitted to
+achieve this; it falls out of the model.
+
+CatBoost can produce calibrated error bars, but the price is steep. Its uncertainty-aware
+mode degrades accuracy from $0.5025$ to $0.6786$ MAE, roughly a third worse, and the error
+bars still need a $1.24\times$ correction.
+
+CatBoost's cheap uncertainty estimate does not work. Its ``virtual ensembles'' mode keeps
+accuracy intact but its error bars are about $48$ times too narrow, and no single multiplier
+fixes them: rescaled to give correct $95\%$ coverage, its $50\%$ range then swallows $66.9\%$
+of cases. The free alternative of simply retraining with different splits and measuring the
+disagreement behaves the same way.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{f1_calibration.pdf}
+\caption{Observed against nominal coverage. A perfectly calibrated model follows the dashed
+diagonal. On lipophilicity the two Gaussian processes do; the two cheap estimates sit far
+below, meaning their stated ranges almost never contain the answer.}
+\label{fig:cal}
+\end{figure}
+
+On discrimination the picture is more even (Figure~\ref{fig:disc}). The Gaussian process
+reaches $\rho=0.234$ and CatBoost's uncertainty head $\rho=0.201$, effectively tied. The tree
+can identify which molecules it is likely to get wrong; turning that into a usable error bar
+is what costs it accuracy.
+
+All of this holds on lipophilicity and fails on Caco-2, where the error bars become too
+conservative and the flags stop working. The likely reason is visible in the data rather
+than the models. Caco-2 has \nTrainCaco\ training molecules against lipophilicity's
+\nTrainLipo, and its test molecules are much less similar to anything in training (median
+similarity \medTaniCaco\ against \medTaniLipo; Figure~\ref{fig:sim}). A model that
+predicts by similarity has little to work with when the nearest training molecule is still
+quite different.
+
+\subsection{RQ2: simulation-derived features}
+\label{sec:rq2}
+
+Our first pass at this question used simulated features that describe each molecule by a
+single 3D shape, chosen as the lowest-energy one found. On that basis the answer was
+negative. The largest block, 638 columns of 3D shape descriptors, made things actively
+worse, by $0.0145$ MAE with all five runs against it. The two small blocks, covering
+molecular energetics and surface charge, moved results by less than $0.004$ in either
+direction, with p-values above $0.39$. On Caco-2 nothing came close to significance.
+
+Real molecules flex between many shapes rather than occupying one, so we recomputed the
+surface-charge block as an average over the full accessible range, weighting each shape by
+how likely it is, and taking the water-to-oil energy difference separately in each phase.
+The replacement block has exactly the same 26 columns as the original and enters the model
+under the same budget, so the two arms differ only in how those 26 numbers were obtained.
+
+This version helps. On lipophilicity it improves on its single-shape counterpart by
+$0.0083$ MAE with all five runs agreeing ($p < 0.001$), and it gives the tightest run-to-run
+spread of any arm we fit, $0.0025$. It is also the best-performing arm in the study that
+does not use staging. On Caco-2 it does nothing, moving the result by $0.0021$ with two runs
+of five in favour.
+
+Two checks support the effect. The new block reproduces the old one exactly on rigid
+molecules, where there is only one shape to average over, and departs from it in proportion
+to flexibility: the median change is zero up to two rotatable bonds and rises to $0.017$
+standard deviations beyond six. And lipophilicity is itself a free-energy difference between
+two phases, the quantity an ensemble average estimates and a single shape cannot, since the
+population of shapes shifts as the molecule moves from water into oil.
+
+The summary method therefore carries the effect: collapsing the ensemble to its
+lowest-energy member discards the quantity of interest. This leaves the 638-column result
+unexplained. It stays consistent with dilution, where many weakly informative columns make
+the useful ones harder to find, and we cannot separate that from the block carrying no
+signal. Figure~\ref{fig:eff} shows these against the noise; Appendix~\ref{app:features}
+gives the protocol.
+
+One qualification bounds the credit. The $0.0083$ is measured against a tree working alone.
+Inside the equal-weight average of \S\ref{sec:rq3} the same block is worth $0.0039$, same
+direction on all five runs ($p=0.001$) but under half as much, so part of what it supplies
+was already reaching the prediction through the Gaussian process. The two models' error
+correlation is unchanged by the substitution, at $+0.80$ either way; what shrinks is the
+amount left for the average to recover.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{f3_effects.pdf}
+\caption{Change in error from each addition, with $95\%$ intervals across the five runs.
+Intervals this wide relative to the effects are the power problem described in
+\S\ref{sec:limits}.}
+\label{fig:eff}
+\end{figure}
+
+\subsection{RQ3: model ensembling}
+\label{sec:rq3}
+
+Averaging two models helps when they make \emph{different} mistakes. If both are wrong on
+the same molecules, averaging gains nothing.
+
+We averaged the best tree-based arm with the best Gaussian-process arm, choosing both from
+the single-model results before looking at any combination, so no search influenced the
+outcome. Both datasets improved: Caco-2 on all five runs, and lipophilicity on four of
+five.
+
+\begin{table}[htbp]
+\centering\small
+\input{tab_rq3}
+\caption{Equal-weight averages of the best tree and the best Gaussian process. The final
+column is how correlated the two models' errors are; lower means more complementary.}
+\label{tab:rq3}
+\end{table}
+
+The direction is worth noting. The Gaussian process is the \emph{worse} model on both
+datasets, by $0.036$ and $0.010$ MAE, and it still improves the average, because its
+mistakes overlap only partly with the tree's. The error correlations in
+Table~\ref{tab:rq3} are around $0.8$, which leaves enough independent error for averaging
+to cancel some of it.
+
+How much averaging is worth depends on how strong its best member already is. On
+lipophilicity that member is the ensemble-weighted arm of \S\ref{sec:rq2}; against it the
+average gains $0.0054$ on four runs of five, short of significance, where against the weaker
+single-shape arm it gained $0.0098$ on all five. The average itself is better in the first
+case, $0.4798$ against $0.4836$. Both movements are real: the combination improves while the
+measurable benefit of combining shrinks, because a stronger base model leaves less to recover.
+
+This is also the one Gaussian-process result that works on Caco-2, where its error bars and
+its uncertainty flags both failed.
+
+\paragraph{Fitted weights.}
+Equal weighting is a choice, not a finding, so we also fitted the weights. Saved predictions
+cover the test rows only, and a weight fitted on those would have seen the answers, so we
+first produced out-of-fold predictions on the \emph{training} rows for six arms (A, G, H,
+Hbw, I, K) under the same five-fold scheme used elsewhere in this work. Non-negative least
+squares then fits one weight vector per run, which is applied unchanged to the test
+predictions. The test set is touched once, to score.
+
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+& Lipophilicity & Caco-2 \\
+\midrule
+Best single arm        & 0.4852 & 0.2907 \\
+Equal-weight pair      & 0.4798 & 0.2841 \\
+Equal weight, all six  & 0.4890 & \textbf{0.2815} \\
+NNLS-fitted weights    & \textbf{0.4760} & 0.2830 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Fitting pays on the larger dataset and not on the smaller one. Lipophilicity improves on the
+equal-weight pair by $0.0037$ in all five runs ($p = 0.006$), the best result we obtained.
+Caco-2 moves $0.0010$ with three runs of five ($p = 0.78$), and there a flat average over all
+six arms beats the fitted weights outright, which is what fitting six coefficients on $728$
+training rows should be expected to do.
+
+Two properties of the fit are worth more than the headline. Arm I, the weakest member, is
+driven to exactly zero weight in all ten fits, so the procedure performs its own member
+selection and removes the need to choose a pool by hand. And the weights sum to $1.002$ and
+$1.010$ without any constraint requiring it, so the unconstrained fit recovers a convex
+combination on its own. A Gaussian process holds roughly $0.30$ of the total weight on both
+datasets, which is the same conclusion the equal-weight result reached by assumption.
+
+\section{Limitations}
+\label{sec:limits}
+
+\paragraph{Statistical power.} The run-to-run spread is $0.002$ to $0.037$, and the
+effects we care about are $0.002$ to $0.013$. Anything below about $0.01$ is not separable
+from chance. Most of the RQ2 comparisons fall in that range. A null result there should be read as a
+failure to detect an effect; the data are consistent with a real effect of that size.
+
+\paragraph{Model capacity.} We left CatBoost's default limit on boosting rounds in place, and
+training typically ended at that limit before validation performance indicated convergence.
+Raising it improves the baseline arm by $0.0105$ MAE, larger than most effects reported here.
+All tree arms share the setting, so comparisons among them remain fair, with two exceptions.
+An arm built as two stacked models gets twice the budget, which is why two-stage arms are
+kept out of the RQ3 averages and why an apparent benefit of two-stage fitting is not reported
+as a result. And the Gaussian process is not governed by this limit at all, since it fits its
+two hyperparameters by marginal likelihood, so a tree-versus-process comparison carries the
+limit on one side only.
+
+\paragraph{Training objective.} The benchmark scores by MAE, so the obvious move is to train
+on MAE, which makes test MAE worse by $0.046$ with all five runs agreeing. We kept the
+default squared-error objective. Appendix~\ref{app:models} covers both points.
+
+\paragraph{Chemical modelling assumptions.} One method for generating 3D shapes, one force field, and
+no treatment of charge state: the molecule is modelled as drawn, even though lipophilicity
+at physiological pH is an average over differently charged forms of the same molecule.
+
+\section{Conclusion}
+
+On identical inputs a Gaussian process predicts molecular properties better than a
+gradient-boosted tree, and it supplies trustworthy error bars that the tree can only match
+by giving up a third of its accuracy. It earns a place in an ensemble on both datasets even
+where it is the weaker model. Features derived from physics simulation pay for themselves on
+lipophilicity once the simulation averages over the shapes a molecule actually adopts, while
+the single-shape version of the same features does nothing, so the credit belongs to how the
+simulation is summarised.
+
+The most transferable finding here is methodological. A library default controlling model
+capacity was setting the scale of the effects this study was built to measure, and nothing
+in the training output made that visible without a direct check.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+
+\section{Feature representation and simulation protocol}
+\label{app:features}
+
+\begin{table}[htbp]
+\centering\small
+\input{tab_blocks}
+\caption{Feature blocks. Arms combine whole blocks; no block is ever partially used.}
+\end{table}
+
+Fingerprints are Morgan count vectors \citep{rogers2010ecfp}, Avalon
+\citep{gedeck2006avalon} and extended reduced graphs \citep{stiefl2006erg}. Learned
+representations come from CheMeleon \citep{burns2025chemeleon} and MoLFormer
+\citep{ross2022molformer}. All cheminformatics is RDKit \citep{rdkit}.
+
+Conformers are generated with ETKDGv3 \citep{riniker2015etkdg} and optimised with MMFF94
+\citep{halgren1996mmff94}. Electronic structure is GFN2-xTB \citep{bannwarth2019gfn2} with
+ALPB implicit solvation \citep{ehlert2021alpb}. The \texttt{sigma} block is a crude COSMO-RS
+surrogate \citep{klamt1995cosmors}: xTB Mulliken charges substitute for screening charge
+density and per-atom SASA for surface segments, giving a 24-bin $\sigma$-profile, total SASA,
+and a water-to-octanol transfer $\log P$. All three quantities come from one ETKDG conformer.
+
+The \texttt{sigma\_bw} block recomputes the same 26 columns across the full MMFF conformer
+ensemble, with the transfer term written as a per-phase ensemble free energy,
+\begin{equation}
+G_{\text{phase}} = -RT \ln \sum_i e^{-E_i^{\text{phase}}/RT},
+\qquad
+\log P = \frac{G_{\text{water}} - G_{\text{octanol}}}{2.303\,RT}.
+\label{eq:ensemble}
+\end{equation}
+This differs from averaging per-conformer energy differences with fixed weights. A
+fixed-weight average holds the population of shapes constant across both solvents, whereas
+Equation~\ref{eq:ensemble} allows it to shift between them. That shift is physically real:
+a molecule may fold to bury a polar group in oil and open out in water. The cost is roughly
+fifty times the single-conformer block: eight hours against nine minutes for the same 5{,}039
+molecules on eight CPU workers, since every conformer carries three xTB singlepoints.
+
+\section{Model specifications}
+\label{app:models}
+
+\paragraph{Kernel.}
+The Tanimoto kernel is
+$k(x,x') = a\,\langle x,x'\rangle / (\lVert x\rVert^2 + \lVert x'\rVert^2 - \langle
+x,x'\rangle)$, with $a$ and the noise level set by maximising the marginal likelihood. The
+composite variant adds an RBF term on robust-scaled descriptors with its own amplitude and
+length scale.
+
+\paragraph{Positive semi-definiteness.}
+A Gaussian process requires a positive semi-definite kernel matrix. This is proven for
+Tanimoto on binary vectors, but our fingerprints are count-valued, where the guarantee does
+not carry over \citep{bach2020tanimoto}. We checked directly: on the lipophilicity training
+matrix the most negative eigenvalue is $-9.9\times10^{-16}$ against a largest of
+$1.16\times10^{3}$, a ratio of $8.6\times10^{-19}$. That is floating-point round-off, so the
+kernel is valid in practice on this data. The count-valued matrix is marginally cleaner than
+its binarised counterpart.
+
+\paragraph{Uncertainty mechanisms.}
+CatBoost offers two \citep{malinin2021uncertainty}: an \texttt{RMSEWithUncertainty} objective
+that predicts a mean and a variance per molecule, and virtual ensembles, which measure how
+much the predicted mean varies across sub-models drawn from one trained model. The first
+captures noise in the data, the second captures the model's own ignorance, and only the first
+is on the right scale to form a predictive interval.
+
+\paragraph{Capacity and objective selection.}
+CatBoost's default is $1000$ boosting rounds. The baseline arm selects iteration $996$ of
+$1000$, meaning it ran out of budget rather than converging. Raising the ceiling to $6000$
+improves it from $0.5025$ to $0.4920$. Note that the iteration count is not an inert ceiling:
+CatBoost derives its learning rate from it, giving $0.060$, $0.020$ and $0.0097$ at $1000$,
+$6000$ and $20000$ rounds on this data, so raising the limit changes two things at once.
+
+Training with an MAE objective instead of the default squared-error objective makes test MAE
+worse by $0.046$ on the baseline arm, in all five runs. The reason is that the gradient of
+the absolute-error loss is the same magnitude for every molecule regardless of how badly it
+is missed, so the model loses the information about which errors are large. The resulting fits
+converge early and predict a narrower range of values.
+
+\section{Exploratory data analysis}
+\label{app:eda}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{a1_labels.pdf}
+\caption{Label distributions. The shake-flask assay saturates outside roughly $-1$ to $5$,
+and the lipophilicity tails sit at that boundary.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{a2_similarity.pdf}
+\caption{How similar each test molecule is to its closest training molecule. Caco-2 test
+molecules are substantially less well covered by their training set.}
+\label{fig:sim}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{a3_error_vs_similarity.pdf}
+\caption{Error against similarity to the training set. Molecules unlike anything seen in
+training are predicted worse on lipophilicity; on Caco-2 there is no such relationship.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{a4_residuals.pdf}
+\caption{Normal quantile plots of the errors. Lipophilicity has heavier tails than a normal
+distribution, meaning occasional large misses; Caco-2 does not.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.52\textwidth]{a5_descriptor_spectrum.pdf}
+\caption{Cumulative variance of the 217 physical descriptors. Most of the variation lives in
+far fewer than 217 independent directions.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{f2_discrimination.pdf}
+\caption{Error by predicted-uncertainty quintile, scaled so each signal starts at 1. A rising
+line means the model's uncertainty flags are informative. Caco-2 shows no consistent
+ordering for any method.}
+\label{fig:disc}
+\end{figure}
+
+\section{Complete results}
+\label{app:results}
+
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{4.5pt}
+\input{tab_arms}
+\caption{Test MAE over five runs, lower is better.}
+\end{table}
+
+\begin{table}[htbp]
+\centering\footnotesize\setlength{\tabcolsep}{4.5pt}
+\input{tab_uncertainty}
+\caption{Full uncertainty results, including coverage at three levels and the $50\%$ coverage
+obtained after rescaling to correct $95\%$ coverage.}
+\end{table}
+
+\end{document}

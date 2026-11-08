@@ -1,0 +1,42 @@
+# Reproducible caches and build output. The rule of thumb: track anything a result in the
+# paper is computed from, ignore anything a script can rebuild.
+#
+# The two feature caches are the expensive exception -- sigma_bw alone was eight hours of
+# xTB -- so back them up separately if you ever clear this checkout. They are far too large
+# for git.
+
+# --- environments ---
+.venv/
+__pycache__/
+*.py[cod]
+
+# paths are relative to this repo root
+
+# --- feature caches and model artefacts (GB-scale, rebuildable) ---
+data/
+models/
+catboost_info/
+
+# --- scratch directories from exploratory runs ---
+scratch_checks/
+scratch_review/
+scratch_verify/
+
+# --- throwaway results dirs (results/ itself IS tracked: every paper number comes from it) ---
+results-check/
+results-es/
+results-mae/
+
+# --- LaTeX intermediates (admet.pdf and admet.tex are tracked) ---
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+writeup/*.log
+writeup/pg/
+
+# --- OS ---
+.DS_Store
