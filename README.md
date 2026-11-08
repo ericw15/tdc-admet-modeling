@@ -3,7 +3,7 @@
 Gaussian processes against gradient-boosted trees on the TDC ADMET benchmark, with
 simulation-derived features and model ensembling.
 
-Paper: [`writeup/admet.pdf`](writeup/admet.pdf)
+Report: [`writeup/admet.pdf`](writeup/admet.pdf)
 
 ## Install
 
@@ -24,7 +24,7 @@ uv run python train.py summary
 uv run pytest
 ```
 
-Rebuild the paper:
+Rebuild the report:
 
 ```bash
 cd writeup && uv run python tables.py && uv run python fig_main.py && pdflatex admet.tex
@@ -50,8 +50,8 @@ data_prep.py    feature blocks and the content-addressed cache
 gp.py           Tanimoto and composite kernels, out-of-fold stacking
 head.py         embedding bottleneck
 embed_*.py      one-shot embedding producers
-analysis/       scripts behind each derived number in the paper
-writeup/        paper source; data.py is the single accessor for every result
+analysis/       scripts behind each derived number in the report
+writeup/        report source; data.py is the single accessor for every result
 results/        saved test predictions, five seeds per arm
 data/ models/   feature caches (gitignored)
 ```
@@ -68,3 +68,13 @@ Twelve are `PARKED` — still defined, predictions still in `results/`, out of t
   `train.py`'s docstring explains why.
 - `data/` is 2.3 GB and `sigma_bw` in it took ~8 h of xTB. The cache key is
   `sha256(smiles + chunk)`, so changing `CHUNK` invalidates all of it.
+
+## AI usage
+
+This project was built with substantial assistance from Claude (Anthropic), used for code,
+analysis and drafting throughout. All research questions, design decisions and conclusions
+are the author's, and every reported number is reproducible from `results/` and `analysis/`
+by the commands above.
+
+The write-up in `writeup/` is an unofficial report. It has not been peer reviewed or
+submitted anywhere.
