@@ -102,7 +102,51 @@ def a5_descriptor_spectrum():
     finish(fig, Dt.FIGS / "a5_descriptor_spectrum.pdf")
 
 
+
+
+# Two molecules chosen from the lipophilicity training set: one with no rotatable bonds,
+# where the ensemble has a single member and the two blocks must agree exactly, and one
+# flexible enough that reweighting moves real surface area between bins.
+SIGMA_RIGID = "c1cnc2cccnc2c1"
+SIGMA_FLEX = "CN(C)CC(O)COc1ccc(Nc2cc(N(CCC#N)c3cc(Cl)ccc3Cl)ncn2)cc1"
+
+
+def a6_sigma_profile():
+    """What ensemble weighting does to a sigma-profile, on a rigid and a flexible molecule."""
+    import data_prep as D
+    import train as T
+    from rdkit import Chem
+    from rdkit.Chem import Descriptors
+
+    df = Dt.group().get("lipophilicity_astrazeneca")["train_val"]
+    smiles = df["Drug"].tolist()
+    S = D.load_features(T.mol_ids(df), ["sigma"])
+    B = D.load_features(T.mol_ids(df), ["sigma_bw"])
+
+    edges = D.SIGMA_EDGES
+    centres = (edges[:-1] + edges[1:]) / 2
+    w = (edges[1] - edges[0]) * 0.9
+
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH, 2.5), sharex=True)
+    for ax, smi, title in ((axes[0], SIGMA_RIGID, "Rigid"),
+                           (axes[1], SIGMA_FLEX, "Flexible")):
+        i = smiles.index(smi)
+        rot = Descriptors.NumRotatableBonds(Chem.MolFromSmiles(smi))
+        ax.bar(centres, S[i, :24], width=w, color=OKABE_ITO[0], alpha=0.55,
+               edgecolor="none", label="single conformer")
+        ax.step(centres, B[i, :24], where="mid", color=OKABE_ITO[1], lw=1.6,
+                label="ensemble-weighted")
+        ax.set(xlabel="Screening charge $\\sigma$ (e)",
+               title=f"{title}: {rot} rotatable bond{'' if rot == 1 else 's'}")
+    axes[0].set_ylabel("Surface area (\u00c5$^2$)")
+    axes[1].legend(loc="upper right")
+    finish(fig, Dt.FIGS / "a6_sigma_profile.pdf")
+
+
 if __name__ == "__main__":
     Dt.FIGS.mkdir(parents=True, exist_ok=True)
-    a1_labels(); a2_similarity(); a3_error_vs_similarity()
-    a4_residuals(); a5_descriptor_spectrum()
+    a1_labels()
+    a2_similarity()
+    a4_residuals()
+    a5_descriptor_spectrum()
+    a6_sigma_profile()
