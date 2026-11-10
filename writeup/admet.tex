@@ -1,6 +1,8 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{booktabs,graphicx,amsmath,amssymb,multirow,microtype,url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
 \usepackage[hidelinks]{hyperref}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[font=small,labelfont=bf]{caption}
@@ -94,10 +96,29 @@ energy changes between water and an oily solvent. That energy change is, in prin
 quantity lipophilicity measures. Appendix~\ref{app:features} lists every block and describes
 the simulation pipeline.
 
+\begin{figure}[htbp]
+\centering
+\input{fig_pipeline}
+\caption{From a molecule to a scored prediction. Three feature routes feed one cached
+matrix, a single regressor is refit on five re-splits of the training data, and the result
+is scored once against a test set held apart by scaffold. The five runs vary the training
+split, so the spread they produce measures sensitivity to training data and not to test
+chemistry.}
+\label{fig:pipeline}
+\end{figure}
+
 Models are compared as \emph{arms}: a named combination of one model and one set of feature
 blocks. Appendix~\ref{app:results} lists them all.
 
 \section{Results}
+
+\begin{figure}[htbp]
+\centering
+\input{fig_design}
+\caption{What each question compares. Models are described by what they are; the arm
+labels used in the code and in the complete results table are given in the appendix.}
+\label{fig:design}
+\end{figure}
 
 \subsection{RQ1a: model comparison under matched features}
 

@@ -1,0 +1,43 @@
+% What each research question compares. Models are named by what they are, not by
+% their arm letter, so the figure can be read without the arm table.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  q/.style={align=left, text width=2.2cm, anchor=west, font=\footnotesize\bfseries},
+  bx/.style={draw=black!45, rounded corners=2pt, align=center, inner xsep=4pt,
+             inner ysep=4pt, fill=black!3, text width=3.4cm,
+             execute at begin node={\hyphenpenalty=10000\relax}},
+  wide/.style={bx, text width=7.8cm},
+  res/.style={align=left, text width=4.9cm, anchor=west, font=\footnotesize\itshape,
+              execute at begin node={\hyphenpenalty=10000\relax}},
+  vs/.style={font=\footnotesize\itshape, text=black!60}
+]
+
+% ---------------- RQ1a ----------------
+\node[q]   at (0,0)       {RQ1a\\accuracy};
+\node[bx]  at (4.3,0)     {gradient-boosted tree\\on fingerprints alone};
+\node[vs]  at (6.5,0)     {vs};
+\node[bx]  at (8.7,0)     {Gaussian process on\\the same fingerprints};
+\node[res] at (10.9,0)    {the process wins by $0.057$, on every run};
+
+% ---------------- RQ1b ----------------
+\node[q]    at (0,-2.2)   {RQ1b\\uncertainty};
+\node[wide] at (6.5,-2.2) {the process's own posterior, the tree's uncertainty objective,
+                           its virtual ensembles, and a conformal wrapper fitted around
+                           the tree};
+\node[res]  at (10.9,-2.2) {the posterior and the wrapper are calibrated; the other two are not};
+
+% ---------------- RQ2 ----------------
+\node[q]   at (0,-4.6)    {RQ2\\simulation};
+\node[bx]  at (4.3,-4.6)  {solvation descriptors\\from the single\\lowest-energy shape};
+\node[vs]  at (6.5,-4.6)  {vs};
+\node[bx]  at (8.7,-4.6)  {the same descriptors\\averaged over the\\conformer ensemble};
+\node[res] at (10.9,-4.6) {the ensemble version wins by $0.0083$ on lipophilicity};
+
+% ---------------- RQ3 ----------------
+\node[q]   at (0,-7.0)    {RQ3\\ensembling};
+\node[bx]  at (4.3,-7.0)  {best tree and best\\process, equally weighted};
+\node[vs]  at (6.5,-7.0)  {vs};
+\node[bx]  at (8.7,-7.0)  {six models, weights\\fitted out-of-fold};
+\node[res] at (10.9,-7.0) {both beat the best single model on these splits};
+
+\end{tikzpicture}

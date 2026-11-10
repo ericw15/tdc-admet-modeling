@@ -1,0 +1,39 @@
+% How a molecule becomes a scored prediction. Structural rather than computed from
+% results/, which is why this is TikZ and not a figures/*.pdf built by Python.
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >={Stealth[length=4pt,width=3pt]},
+  bx/.style={draw=black!45, rounded corners=2pt, align=center,
+             inner xsep=5pt, inner ysep=4.5pt, fill=black!3},
+  hd/.style={bx, fill=black!10},
+  ar/.style={->, draw=black!55, line width=0.5pt}
+]
+
+\node[hd] (smi) at (0,0) {SMILES};
+
+\node[bx, text width=3.8cm] (f1) at (4.7, 1.5)  {structural fingerprints};
+\node[bx, text width=3.8cm] (f2) at (4.7, 0)    {physicochemical descriptors\\and learned embeddings};
+\node[bx, text width=3.8cm] (f3) at (4.7,-1.6)  {3D conformers, then\\semi-empirical QM in two\\solvents};
+
+\node[hd, text width=1.9cm] (cache) at (8.8,0)  {cached\\feature blocks};
+\node[hd, text width=2.1cm] (model) at (12.2,0) {one regressor:\\tree or GP};
+
+\draw[ar] (smi.east) -- ++(0.45,0) |- (f1.west);
+\draw[ar] (smi.east) -- (f2.west);
+\draw[ar] (smi.east) -- ++(0.45,0) |- (f3.west);
+
+\draw[ar] (f1.east) -- ++(0.45,0) |- (cache.west);
+\draw[ar] (f2.east) -- (cache.west);
+\draw[ar] (f3.east) -- ++(0.45,0) |- (cache.west);
+
+\draw[ar] (cache.east) -- (model.west);
+
+\node[bx, text width=5.0cm] (split) at (12.2,-2.5)
+  {refit on five train/validation\\re-splits of the same training set};
+\node[bx, text width=5.0cm] (score) at (12.2,-4.4)
+  {scored once on one fixed\\scaffold-separated test set};
+
+\draw[ar] (model.south) -- (split.north);
+\draw[ar] (split.south) -- (score.north);
+
+\end{tikzpicture}
