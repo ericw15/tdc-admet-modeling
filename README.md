@@ -27,7 +27,8 @@ uv run pytest
 Rebuild the report:
 
 ```bash
-cd writeup && uv run python tables.py && uv run python fig_main.py && pdflatex admet.tex
+cd writeup && uv run python tables.py && uv run python fig_main.py \
+  && pdflatex admet.tex && bibtex admet && pdflatex admet.tex && pdflatex admet.tex
 ```
 
 ## Results

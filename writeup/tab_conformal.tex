@@ -1,0 +1,18 @@
+\begin{tabular}{lcccc}
+\toprule
+& Test & Truth inside the & Mean & Flags the right
+\\ & MAE & 95\% range (\%) & width & molecules ($\rho$) \\
+\midrule
+\multicolumn{5}{l}{\textit{Lipophilicity}} \\
+\quad Conformal wrapper on arm Hbw & 0.4852 & 95.0 & 2.47 & --- \\
+\quad GP, Tanimoto & 0.5964 & 94.3 & 2.84 & +0.234 \\
+\quad GP, composite & 0.5207 & 93.1 & 2.45 & +0.197 \\
+\quad CatBoost, Gaussian head & 0.6786 & 88.8 & 2.58 & +0.201 \\
+\midrule
+\multicolumn{5}{l}{\textit{Caco-2 permeability}} \\
+\quad Conformal wrapper on arm A & 0.2907 & 98.5 & 1.61 & --- \\
+\quad GP, Tanimoto & 0.3118 & 99.1 & 2.03 & +0.071 \\
+\quad GP, composite & 0.3008 & 97.0 & 1.75 & -0.073 \\
+\quad CatBoost, Gaussian head & 0.3754 & 98.0 & 1.95 & +0.064 \\
+\bottomrule
+\end{tabular}

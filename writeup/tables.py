@@ -122,10 +122,6 @@ def tab_blocks():
         r"\bottomrule", r"\end{tabular}"])
 
 
-if __name__ == "__main__":
-    tab_arms(); tab_uncertainty(); tab_rq3(); tab_blocks()
-
-
 def macros():
     """Inline numbers as LaTeX macros, so the prose cannot drift from results/."""
     m, g = [], Dt.group()
@@ -169,5 +165,77 @@ def tab_unc_simple():
         r"& Test & Truth inside the & Error bars are & Flags the right",
         r"\\ & MAE & 95\% range (\%) & off by $\times$ & molecules ($\rho$) \\",
         r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"])
+
+
+def _analysis():
+    """analysis/ holds the derived-number scripts; the report imports, never retypes."""
+    p = str(Dt.ROOT / "analysis")
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+
+def tab_conformal():
+    """A conformal wrapper gives the tree calibrated coverage at no cost in accuracy."""
+    _analysis()
+    import conformal as Cf
+    g = Dt.group()
+    rows = []
+    for name in Dt.DATASETS:
+        y = Dt.labels(name)
+        conf = Cf.conformal_rows(name, Dt, g)
+        best = min([a for a in ("A", "G", "H", "Hbw") if a in conf], key=lambda a: conf[a][0])
+        mae, cov, width = conf[best]
+        rows.append(r"\multicolumn{5}{l}{\textit{%s}} \\" % Dt.NICE[name].split(" (")[0])
+        rows.append(f"\\quad Conformal wrapper on arm {best} & {mae:.4f} & "
+                    f"{cov[0.95] * 100:.1f} & {width:.2f} & --- \\\\")
+        for arm, lab in (("I", "GP, Tanimoto"), ("K", "GP, composite"),
+                         ("U", "CatBoost, Gaussian head")):
+            if not (Dt.have(arm, name) and Dt.have(arm, name, ".sd")):
+                continue
+            mu, sd = Dt.preds(arm, name), Dt.preds(arm, name, ".sd")
+            e = np.abs(mu - y)
+            rho = np.mean([stats.spearmanr(sd[i], e[i]).statistic
+                           for i in range(len(Dt.SEEDS))])
+            rows.append(f"\\quad {lab} & {e.mean():.4f} & "
+                        f"{np.mean(e <= norm.ppf(0.975) * sd) * 100:.1f} & "
+                        f"{(2 * norm.ppf(0.975) * sd).mean():.2f} & {rho:+.3f} \\\\")
+        if name != Dt.DATASETS[-1]:
+            rows.append(r"\midrule")
+    w("tab_conformal.tex", [
+        r"\begin{tabular}{lcccc}", r"\toprule",
+        r"& Test & Truth inside the & Mean & Flags the right",
+        r"\\ & MAE & 95\% range (\%) & width & molecules ($\rho$) \\",
+        r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"])
+
+
+def tab_bootstrap():
+    """Seed-level p-values beside intervals from resampling test molecules."""
+    _analysis()
+    import bootstrap_ci as Bs
+    g = Dt.group()
+    rows = []
+    for name in Dt.DATASETS:
+        rows.append(r"\multicolumn{5}{l}{\textit{%s}} \\" % Dt.NICE[name].split(" (")[0])
+        for _rq, lab, m, lo, hi, p, wins in Bs.contrast_rows(name, Dt, g):
+            star = "" if lo < 0 < hi else r"$^{*}$"
+            rows.append(f"\\quad {lab} & ${m:+.4f}$ & $[{lo:+.4f},\\,{hi:+.4f}]${star} & "
+                        f"{p:.3f} & {wins}/5 \\\\")
+        if name != Dt.DATASETS[-1]:
+            rows.append(r"\midrule")
+    w("tab_bootstrap.tex", [
+        r"\begin{tabular}{lcccc}", r"\toprule",
+        r"& $\Delta$ & Bootstrap 95\% CI & Seed $p$ & Seeds \\",
+        r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"])
+
+
+if __name__ == "__main__":
+    tab_arms()
+    tab_uncertainty()
+    tab_unc_simple()
+    tab_rq3()
+    tab_blocks()
+    tab_conformal()
+    tab_bootstrap()
+    macros()
 
 
