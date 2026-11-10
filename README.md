@@ -3,7 +3,13 @@
 Gaussian processes against gradient-boosted trees on the TDC ADMET benchmark, with
 simulation-derived features and model ensembling.
 
-Report: [`writeup/admet.pdf`](writeup/admet.pdf)
+![How a molecule becomes a scored prediction](writeup/figures/pipeline.png)
+
+Three feature routes feed one cached matrix. A single regressor is refit on five re-splits of
+the training data and scored once against a scaffold-separated test set, so the spread across
+runs measures sensitivity to the training split and not to the test chemistry.
+
+![What each research question compares](writeup/figures/design.png)
 
 ## Install
 
@@ -58,7 +64,6 @@ data/ models/   feature caches (gitignored)
 ```
 
 An *arm* is one model plus one set of feature blocks, defined in `ARMS` in `train.py`.
-Twelve are `PARKED` — still defined, predictions still in `results/`, out of the default run.
 
 ## Notes
 
@@ -72,10 +77,6 @@ Twelve are `PARKED` — still defined, predictions still in `results/`, out of t
 
 ## AI usage
 
-This project was built with substantial assistance from Claude (Anthropic), used for code,
-analysis and drafting throughout. All research questions, design decisions and conclusions
-are the author's, and every reported number is reproducible from `results/` and `analysis/`
-by the commands above.
-
-The write-up in `writeup/` is an unofficial report. It has not been peer reviewed or
-submitted anywhere.
+This project was built with assistance from Claude, used for code,
+analysis and drafting throughout. The write-up in `writeup/` is an unofficial report. It has not been reviewed thoroughly and will never be submitted anywhere.
+Report (AI-written, it's not the best but useful for some details.): [`writeup/admet.pdf`](writeup/admet.pdf)

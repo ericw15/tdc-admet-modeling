@@ -36,6 +36,7 @@ results-mae/
 *.out
 *.synctex.gz
 writeup/*.log
+writeup/standalone_*.pdf
 writeup/pg/
 
 # --- OS ---
