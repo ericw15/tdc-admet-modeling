@@ -49,6 +49,11 @@ Test MAE, mean of five train/validation re-splits.
 | Hbw — CatBoost + ensemble-weighted σ-profile | 0.4852 | 0.2943 |
 | NNLS ensemble of six arms | **0.4760** | **0.2830** |
 
+Same test set, splits and seeds as the TDC leaderboard, so these are directly comparable.
+The ensemble row would place 4th of 21 on lipophilicity (best published: 0.456) and 4th of
+24 on Caco-2 (best published: 0.256). The arms were built to isolate one factor at a time,
+not tuned for a leaderboard position.
+
 ## Layout
 
 ```

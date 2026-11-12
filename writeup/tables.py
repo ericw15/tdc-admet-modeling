@@ -228,6 +228,68 @@ def tab_bootstrap():
         r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"])
 
 
+
+
+
+# Public TDC ADMET leaderboard, read from tdcommons.ai on 12 November 2026. These are the
+# only numbers in the report not computed from results/, so they are dated and attributed.
+# https://tdcommons.ai/benchmark/admet_group/05lipo/  and  .../01caco2/
+LEADERBOARD = {
+    "lipophilicity_astrazeneca": {
+        "n": 21,
+        "rows": [(1, "MiniMol", "0.456 $\\pm$ 0.008"),
+                 (3, "Chemprop", "0.470 $\\pm$ 0.009"),
+                 (4, "BaseBoosting", "0.479 $\\pm$ 0.007"),
+                 (5, "ADMETrix", "0.512 $\\pm$ 0.010")],
+    },
+    "caco2_wang": {
+        "n": 24,
+        "rows": [(1, "CaliciBoost", "0.256 $\\pm$ 0.006"),
+                 (3, "MapLight", "0.276 $\\pm$ 0.005"),
+                 (4, "BaseBoosting", "0.285 $\\pm$ 0.005"),
+                 (7, "XGBoost", "0.289 $\\pm$ 0.011")],
+    },
+}
+TREES = ("A", "G", "H", "Hbw")
+
+
+def tab_leaderboard():
+    """Our arms interleaved with the public board, so placement is readable off the page."""
+    _analysis()
+    import bootstrap_ci as Bs
+    g = Dt.group()
+    out = []
+    for name in Dt.DATASETS:
+        y = Dt.labels(name)
+        best = min([a for a in TREES if Dt.have(a, name)],
+                   key=lambda a: Dt.mae(a, name).mean())
+        gp = min([a for a in ("I", "K") if Dt.have(a, name)],
+                 key=lambda a: Dt.mae(a, name).mean())
+        pair = np.abs((Dt.preds(best, name) + Dt.preds(gp, name)) / 2 - y).mean(1)
+        nn = np.abs(Bs.nnls_test(name, g, Dt) - y).mean(1)
+        ours = {"best single": Dt.mae(best, name), "equal-weight pair": pair,
+                "fitted weights": nn}
+
+        entries = [(f"{r}. {m} (leaderboard)", v, None)
+                   for r, m, v in LEADERBOARD[name]["rows"]]
+        for lab, v in ours.items():
+            entries.append((f"\\textbf{{This work, {lab}}}",
+                            f"{v.mean():.4f} $\\pm$ {v.std(ddof=1):.4f}", v.mean()))
+        # sort by MAE so our rows fall into their actual place on the board
+        def key(e):
+            return e[2] if e[2] is not None else float(e[1].split("$")[0])
+        entries.sort(key=key)
+
+        out.append(r"\multicolumn{2}{l}{\textit{%s}, %d entries} \\"
+                   % (Dt.NICE[name].split(" (")[0], LEADERBOARD[name]["n"]))
+        for lab, v, _ in entries:
+            out.append(f"\\quad {lab} & {v} \\\\")
+        if name != Dt.DATASETS[-1]:
+            out.append(r"\midrule")
+    w("tab_leaderboard.tex", [
+        r"\begin{tabular}{lc}", r"\toprule", r"& Test MAE \\", r"\midrule",
+        *out, r"\bottomrule", r"\end{tabular}"])
+
 if __name__ == "__main__":
     tab_arms()
     tab_uncertainty()
@@ -236,6 +298,5 @@ if __name__ == "__main__":
     tab_blocks()
     tab_conformal()
     tab_bootstrap()
+    tab_leaderboard()
     macros()
-
-

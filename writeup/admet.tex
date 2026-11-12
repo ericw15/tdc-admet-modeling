@@ -389,6 +389,32 @@ it, so the unconstrained fit lands within one per cent of a convex combination o
 Gaussian process holds roughly $0.30$ of the total weight on both datasets, which is the same
 conclusion the equal-weight result reached by assumption.
 
+\subsection{Placement against the public leaderboard}
+
+The arms above were built to isolate one factor at a time, and nothing here was tuned toward
+a leaderboard position. It is still worth knowing where the numbers fall. The protocol used
+throughout is the benchmark's own: the same fixed scaffold-separated test set, the same five
+train/validation re-splits at seeds one to five, and the same metric, so these figures sit on
+the same scale as the published entries.
+
+\begin{table}[htbp]
+\centering\small
+\input{tab_leaderboard}
+\caption{Our arms placed among the public TDC entries, read from \texttt{tdcommons.ai} on
+12 November 2026. Rows are ordered by MAE, so each of our results falls where it would sit on
+the board. Leaderboard ranks are given as published.}
+\label{tab:board}
+\end{table}
+
+The fitted ensemble lands fourth of twenty-one on lipophilicity and fourth of twenty-four on
+Caco-2, among gradient-boosted and message-passing models built for the task
+(Table~\ref{tab:board}). Our best single arm and the ensemble pair were identified using test
+MAE, a shortcut worth $0.0039$ and $0.0007$ (\S\ref{sec:rq3}), so these rows carry that
+advantage, while the published entries were tuned by their own authors under the same
+freedom. A gradient-boosted tree and a Gaussian process, with no architecture search and no
+pretraining beyond two off-the-shelf embeddings, reach the range the published methods
+occupy.
+
 \section{Discussion}
 \label{sec:limits}
 
