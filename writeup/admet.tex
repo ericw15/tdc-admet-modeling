@@ -29,8 +29,8 @@ process to be the more accurate of the two when both receive identical features,
 tree recovers the advantage once each model is given the representation that suits it. The
 Gaussian process is calibrated as fitted on lipophilicity, while the tree's own uncertainty
 mechanisms prove either costly in accuracy or badly miscalibrated; a conformal wrapper closes
-that gap at no cost in accuracy, which narrows the remaining advantage of the Gaussian process
-to the fact that its interval varies from molecule to molecule. Neither model reports
+that gap at no cost in accuracy, which leaves the Gaussian process one remaining
+advantage, an interval that varies from molecule to molecule. Neither model reports
 informative uncertainty on Caco-2. Averaging the two improves on either alone across our
 splits, though a single fixed test set does not resolve how large that gain would be on new
 chemistry. Features derived from physics simulation help on lipophilicity only when the
@@ -151,7 +151,7 @@ Difference & $-$\gpGainLipo, 5/5 runs & $-$\gpGainCaco, 5/5 runs \\
 \end{tabular}
 \end{center}
 
-The Gaussian process wins on both datasets and in every single run. Comparing molecules by
+The Gaussian process wins on both datasets and in every run. Comparing molecules by
 overall similarity extracts more from a fingerprint than splitting on its individual bits.
 
 This reverses once each model gets the inputs that suit it. The tree can absorb many
@@ -210,8 +210,8 @@ can identify which molecules it is likely to get wrong; what costs it accuracy i
 that ranking from CatBoost's own uncertainty objective.
 
 \paragraph{What a conformal wrapper changes.} Both CatBoost mechanisms are built into the
-model and paid for in accuracy. A conformal wrapper is neither of those things. It leaves the point
-predictions untouched and sets the interval from held-out residuals, so by construction it
+model and paid for in accuracy. A conformal wrapper is neither of those things. It leaves
+the point predictions untouched and sets the interval from held-out residuals, so by construction it
 cannot cost MAE. Calibrated on the out-of-fold training residuals we already hold, the best
 tree arm reaches $95.0\%$ coverage on lipophilicity at its unchanged MAE of $0.4852$, in
 intervals narrower than either Gaussian process (Table~\ref{tab:conf}). On that comparison
@@ -229,9 +229,9 @@ MAE; it has no $\rho$ because its interval is the same width for every molecule.
 
 What the wrapper does not supply is a per-molecule error bar. Its interval has one width for
 the whole test set, so it cannot rank which predictions to distrust, which is why the $\rho$
-column is empty. The Gaussian process's advantage is therefore narrower than coverage alone suggests, and
-also more specific. A single fit yields a calibrated level together with a width that moves
-with the error. The wrapper carries two costs of its own. Conformal coverage assumes
+column is empty. The Gaussian process's advantage is therefore narrower and more specific
+than coverage alone suggests. A single fit yields a calibrated level together with a width that moves with the
+error. The wrapper carries two costs of its own. Conformal coverage assumes
 calibration and test molecules are exchangeable, which a scaffold split is designed to break,
 and the damage shows away from the headline level, where coverage holds at $95\%$ but reaches
 only $43\%$ against a nominal $50\%$. Calibrating on out-of-fold residuals also makes this
@@ -268,16 +268,16 @@ under the same budget, so the two arms differ only in how those 26 numbers were 
 
 The ensemble-weighted block improves on its single-shape counterpart by $0.0083$ MAE on
 lipophilicity with all five runs agreeing ($p < 0.001$), and it gives the tightest run-to-run
-spread of any arm we fit, $0.0025$. It is also the best-performing arm in the study that
-does not use staging. On Caco-2 it does nothing, moving the result by $0.0021$ with two runs
-of five in favour.
+spread of any arm we fit, $0.0025$. It is also the best-performing arm in the study among
+those not built as two stacked models (\S\ref{sec:limits}). On Caco-2 it does nothing, moving
+the result by $0.0021$ with two runs of five in favour.
 
 The new block reproduces the old one exactly on rigid
 molecules, where there is only one shape to average over, and departs from it in proportion to
 flexibility (Figure~\ref{fig:sigma}). The median change is zero up to two rotatable bonds and
-rises to $0.017$ standard deviations beyond six. And lipophilicity is itself a free-energy difference between
-two phases, the quantity an ensemble average estimates and a single shape cannot, since the
-population of shapes shifts as the molecule moves from water into oil. The correspondence is
+rises to $0.017$ standard deviations beyond six. Lipophilicity is itself a free-energy
+difference between two phases, the quantity an ensemble average estimates and a single shape
+cannot, since the population of shapes shifts as the molecule moves from water into oil. The correspondence is
 approximate in two respects. The simulated term is a neutral-species partition coefficient
 while the label is $\log D_{7.4}$, a distribution over ionisation states we do not model. The
 average also runs over a generated conformer set weighted by electronic energy, which is no
@@ -349,10 +349,9 @@ lipophilicity that member is the ensemble-weighted arm of \S\ref{sec:rq2}; again
 average gains $0.0054$ on four runs of five, short of significance, where against the weaker
 single-shape arm it gained $0.0098$ on all five. The average itself is better in the first
 case, $0.4798$ against $0.4836$. The combination improves while the measurable benefit of
-combining shrinks, because a stronger base model leaves less to recover.
-
-This is also the one Gaussian-process result that works on Caco-2, where its error bars and
-its uncertainty flags both failed.
+combining shrinks, because a stronger base model leaves less to recover. This is also the one
+Gaussian-process result that works on Caco-2, where its error bars and its uncertainty flags
+both failed.
 
 \paragraph{Fitted weights.}
 Equal weighting is a choice, not a finding, so we also fitted the weights. Saved predictions
@@ -376,15 +375,16 @@ NNLS-fitted weights    & \textbf{0.4760} & 0.2830 \\
 \end{center}
 
 Fitting pays on the larger dataset and not on the smaller one. Lipophilicity improves on the
-equal-weight pair by $0.0037$ in all five runs ($p = 0.006$), the best result we obtained.
+equal-weight pair by $0.0037$ in all five runs ($p = 0.006$), though \S\ref{sec:limits}
+shows that margin does not survive resampling the test molecules.
 Caco-2 moves $0.0010$ with three runs of five ($p = 0.78$), and there a flat average over all
 six arms beats the fitted weights outright, which is what fitting six coefficients on $728$
 training rows should be expected to do.
 
-Two properties of the fit are worth more than the headline. Arm I, the weakest member, is
+Arm I, the weakest member, is
 driven to exactly zero weight in all ten fits, so the procedure performs its own member
 selection within the pool we supplied; it says nothing about whether a differently chosen pool
-would do better. And the weights sum to $1.002$ and $1.010$ without any constraint requiring
+would do better. The weights also sum to $1.002$ and $1.010$ without any constraint requiring
 it, so the unconstrained fit lands within one per cent of a convex combination on its own. A
 Gaussian process holds roughly $0.30$ of the total weight on both datasets, which is the same
 conclusion the equal-weight result reached by assumption.
@@ -418,8 +418,7 @@ occupy.
 \section{Discussion}
 \label{sec:limits}
 
-Several features of the design bound what these results support, and one of them turned out
-to matter more than anything the study set out to measure.
+Five features of the design bound what these results support.
 
 \paragraph{Statistical power.} The run-to-run spread of a single arm's MAE is $0.002$ to
 $0.037$, while the effects we care about are $0.002$ to $0.013$. Those two numbers are not
@@ -456,7 +455,7 @@ Raising it improves the baseline arm by $0.0105$ MAE, larger than most effects r
 All tree arms share the setting, so comparisons among them remain fair, with two exceptions.
 An arm built as two stacked models gets twice the budget, which is why two-stage arms are
 kept out of the RQ3 averages and why an apparent benefit of two-stage fitting is not reported
-as a result. And the Gaussian process is not governed by this limit at all, since it fits its
+as a result. The Gaussian process is not governed by this limit at all, since it fits its
 two hyperparameters by marginal likelihood, so a tree-versus-process comparison carries the
 limit on one side only. Nothing in the training output signalled any of this, and only a
 direct comparison against a raised ceiling showed the budget was binding.
@@ -465,9 +464,10 @@ direct comparison against a raised ceiling showed the budget was binding.
 on MAE, which makes test MAE worse by $0.046$ with all five runs agreeing. We kept the
 default squared-error objective. Appendix~\ref{app:models} covers both points.
 
-\paragraph{Chemical modelling assumptions.} One method for generating 3D shapes, one force field, and
-no treatment of charge state: the molecule is modelled as drawn, even though lipophilicity
-at physiological pH is an average over differently charged forms of the same molecule.
+\paragraph{Chemical modelling assumptions.} The simulation uses one method for generating 3D
+shapes, one force field, and no treatment of charge state. The molecule is modelled as drawn,
+even though lipophilicity at physiological pH is an average over differently charged forms of
+the same molecule.
 
 \paragraph{Conclusion.} On identical inputs a Gaussian process predicts molecular properties
 better than a gradient-boosted tree, and one fit supplies both the prediction and an error bar
