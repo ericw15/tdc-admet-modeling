@@ -82,6 +82,8 @@ An *arm* is one model plus one set of feature blocks, defined in `ARMS` in `trai
 
 ## AI usage
 
-This project was built with assistance from Claude, used for code,
-analysis and drafting throughout. The write-up in `writeup/` is an unofficial report. It has not been reviewed thoroughly and will never be submitted anywhere.
-Report (AI-written, it's not the best but useful for some details.): [`writeup/admet.pdf`](writeup/admet.pdf)
+This project was built with assistance from Claude, used for code, analysis and drafting
+throughout. The write-up in `writeup/` is an unofficial report and will never be submitted
+anywhere.
+
+Report (AI-written): [`writeup/admet.pdf`](writeup/admet.pdf)

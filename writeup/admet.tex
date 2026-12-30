@@ -25,7 +25,7 @@ prediction is more useful when it arrives with a calibrated error bar. We compar
 gradient-boosted tree, the standard choice for tabular chemistry problems, against a Gaussian
 process, which returns a predictive distribution from the same fit that produces the
 prediction. On two endpoints from a public ADMET benchmark, our experiments find the Gaussian
-process to be the more accurate of the two when both receive identical features, although the
+process more accurate when both receive identical features, although the
 tree recovers the advantage once each model is given the representation that suits it. The
 Gaussian process is calibrated as fitted on lipophilicity, while the tree's own uncertainty
 mechanisms prove either costly in accuracy or badly miscalibrated; a conformal wrapper closes
@@ -185,7 +185,7 @@ The Gaussian process is calibrated as it stands (Table~\ref{tab:unc},
 Figure~\ref{fig:cal}). On lipophilicity its error bars need a
 multiplier of $1.03$, which is to say no correction at all. Having fixed that, its $50\%$
 and $80\%$ ranges also come out right, at $50.3\%$ and $80.1\%$. Nothing was fitted to
-achieve this. It falls out of the model.
+achieve this.
 
 CatBoost reaches comparable calibration only through its uncertainty-aware objective, which
 degrades accuracy from $0.5025$ to $0.6786$ MAE, roughly a third worse, and even then the
@@ -244,7 +244,7 @@ training (median similarity \medTaniCaco\ against \medTaniLipo; Figure~\ref{fig:
 natural reading is that low similarity spoils the predictions, but taking the three
 quantities together says otherwise. The Gaussian process reads similarity correctly on
 Caco-2, and in fact more strongly than on lipophilicity: its posterior width tracks distance
-from the training set at $\rho=-0.83$ against $-0.65$. The link that breaks is the next one.
+from the training set at $\rho=-0.83$ against $-0.65$.
 On lipophilicity, distance from training predicts error ($\rho=-0.28$, $p<0.001$); on Caco-2
 it does not ($\rho=-0.05$, $p=0.38$), and the stated uncertainty therefore fails to track
 error as well ($\rho=+0.07$, $p=0.30$). The uncertainty is computed correctly. The
@@ -284,7 +284,7 @@ average also runs over a generated conformer set weighted by electronic energy, 
 converged partition function and carries no entropic term. Both gaps bound how much of the
 label this block can carry.
 
-The summary method therefore carries the effect, since collapsing the ensemble to its
+The effect therefore comes from how the ensemble is summarised, since collapsing it to the
 lowest-energy member discards the quantity of interest. This leaves the 638-column result
 unexplained. It stays consistent with dilution, where many weakly informative columns make
 the useful ones harder to find --- the descriptor block already holds most of its variance in
@@ -357,7 +357,7 @@ both failed.
 Equal weighting is a choice, not a finding, so we also fitted the weights. Saved predictions
 cover the test rows only, and a weight fitted on those would have seen the answers, so we
 first produced out-of-fold predictions on the \emph{training} rows for six arms (A, G, H,
-Hbw, I, K) under the same five-fold scheme used elsewhere in this work. Non-negative least
+Hbw, I, K) under the same five-fold scheme used elsewhere. Non-negative least
 squares then fits one weight vector per run, which is applied unchanged to the test
 predictions. The test set is touched once, to score.
 
@@ -392,8 +392,7 @@ conclusion the equal-weight result reached by assumption.
 \subsection{Placement against the public leaderboard}
 
 The arms above were built to isolate one factor at a time, and nothing here was tuned toward
-a leaderboard position. It is still worth knowing where the numbers fall. The protocol used
-throughout is the benchmark's own: the same fixed scaffold-separated test set, the same five
+a leaderboard position. The protocol used throughout is still the benchmark's own: the same fixed scaffold-separated test set, the same five
 train/validation re-splits at seeds one to five, and the same metric, so these figures sit on
 the same scale as the published entries.
 
